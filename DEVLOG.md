@@ -1,0 +1,46 @@
+# Dev Log: chiragdev.com
+
+The site's history, oldest first. Each entry opens with a one-line summary (**In short**), then the details. Mistakes and the rules learned from them live in [LEARNINGS.md](LEARNINGS.md); what's planned is in [ROADMAP.md](ROADMAP.md).
+
+**Stack:** Astro 7 (fully static) · self-hosted Inter · Caddy in Docker on the shared VPS
+
+New entries go at the bottom, under a dated heading.
+
+---
+
+## 23 Oct 2026 · First draft
+**In short:** a static Astro site with all its content in one data file.
+
+- Astro builds every page to plain HTML at build time and ships no framework JavaScript (no React or similar running in the browser).
+- All homepage content lives in `src/data/site.ts`; an empty string or list hides its section, so nothing half-finished shows.
+- A strict CSP (Content Security Policy, the header that tells the browser which scripts, styles and images it may load): no inline scripts or styles anywhere, which is why code blocks use Prism (class names) instead of Shiki (inline `style=""`).
+- `scripts/check-build.mjs` fails the build when a page breaks an SEO, accessibility or CSP rule.
+
+## 11 Nov 2026 · Look, logo, deploy setup and the AI-training opt-out
+**In short:** the design was picked, the logo settled, and the site got its own container on the VPS.
+
+- **Look: "Night draft"**, picked in the design lab (`/lab/<id>/`, dev only) over "Blueprint": cream paper and ember ink by day, a navy starfield by night.
+- **Logo: "Point"**, after three rounds: a C, with an ember point where the line is heading. `npm run assets` renders every image (favicons, app icons, `avatar.png`, `og.png`, the LinkedIn and X headers) in Chromium with the site's own fonts.
+- **Deploy:** a `chiragdev-web` container (Caddy serving the built files) on the shared `edge` network, behind the edge Caddy that CKAuth already runs. `npm run deploy` builds, checks the CSP in Chromium and uploads with `rsync`. Two problems in the first deploy plan were fixed before anything went live (see LEARNINGS → Deploy).
+- **AI training: opted out.** `robots.txt` blocks the training crawlers and allows the AI search ones; the build check fails if a training crawler is let back in.
+- **The commit calendar** is fetched from GitHub at build time and drawn as SVG, so it needs no third-party widget and stays inside the CSP.
+
+## 11 Nov 2026 · Ways of working, ported from CKAuth
+**In short:** the habits that work on CKAuth (skills, a pre-commit check, history docs), cut down to what a static site needs.
+
+- `/ship` (`.claude/skills/ship/`): finishes work in a fresh, cheaper context (a forked Sonnet subagent): docs, checks, commits, and a developer report that lists problems without fixes.
+- `/ui-change` (`.claude/skills/ui-change/`): ASCII sketches first, then candidate looks in the design lab, compared in light and dark.
+- `npm run check:pr` (`scripts/check-pr.mjs`): every check in one run: `astro check` (the type check `astro build` skips), the build and its page rules, the CSP in Chromium, `npm audit`, the new repo rules, and no leftover `TODO(human)`.
+- `scripts/check-repo.mjs`: secrets, an allow-list that keeps every email address but the public one out of the repo, the deploy hardening (CSP, HSTS, the locked-down container), one package manager, and files that change together. Each rule was broken once on a scratch copy to prove it fails.
+- `DEVLOG.md`, `ROADMAP.md` and `LEARNINGS.md` started; CLAUDE.md's "Known problems" table replaced by README's "Known limitations", since four of its six rows had already been fixed.
+- Left out on purpose: CKAuth's `.claude/CONTEXT.md` (a long codebase index; this site is small enough for CLAUDE.md's change recipes) and `/tweet` (CKAuth marketing).
+
+## 18 Nov 2026 · Dependency audit, Astro update, repo couplings
+**In short:** a dependency check that can go green and stay meaningful, plus the first commits.
+
+- Updated Astro `^7.4.2` to `^7.4.12`, which fixes two advisories (GHSA-mh32-jxcr-mh9f, XSS through dynamic tag names; GHSA-r3h5-4585-7x3w, the `@astrojs/node` image endpoint).
+- New `scripts/check-audit.mjs` (`npm run check:audit`) replaces plain `npm audit` in `check:pr`. It fails on any moderate or worse advisory not in its dated `accepted` list, on an expired entry, or on a stale one. The picomatch ReDoS (GHSA-fc5q-39xc-vjpf; no fixed version, build-time only) is accepted until 18 Dec 2026. Each failure mode was proven on a scratch copy.
+- `scripts/check-repo.mjs` section 7 (files that change together) now lists: `Logo.astro` and `generate-assets.mjs` both ways, `site.ts` to `public/og.png`, `deploy/` to `docs/DEPLOYMENT.md`, `public/js/` to `check-csp.mjs`.
+- Deleted the unused `CaseStudy.astro` (the first featured-project design, replaced by `Plate.astro`).
+- Decisions: the repo will be public on GitHub (`chiragdev1/chiragdev.com`); every change after the first push goes through a PR; git email is the GitHub noreply address.
+- First commits, split by area (site, tooling, deploy, Claude files, docs).
