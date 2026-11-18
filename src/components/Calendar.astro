@@ -1,0 +1,83 @@
+---
+import type { Calendar } from '../lib/github';
+
+interface Props {
+  calendar: Calendar;
+  user: string;
+}
+const { calendar, user } = Astro.props;
+
+const CELL = 11;
+const STEP = 14;
+const TOP = 18;
+const width = calendar.weeks.length * STEP;
+const height = TOP + 7 * STEP;
+
+const fmt = (iso: string, opts: Intl.DateTimeFormatOptions) =>
+  new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', ...opts });
+
+// a month label sits over the first week that starts in that month
+const months: { x: number; label: string }[] = [];
+let last = '';
+calendar.weeks.forEach((week, i) => {
+  const first = week.find(Boolean);
+  if (!first) return;
+  const m = first.date.slice(0, 7);
+  if (m !== last && week.indexOf(first) === 0) {
+    if (i < calendar.weeks.length - 2) months.push({ x: i * STEP, label: fmt(first.date, { month: 'short' }) });
+    last = m;
+  } else if (!last) last = m;
+});
+
+const summary = `${calendar.total} contributions on GitHub between ${fmt(calendar.from, { day: 'numeric', month: 'long', year: 'numeric' })} and ${fmt(calendar.to, { day: 'numeric', month: 'long', year: 'numeric' })}.`;
+---
+
+<figure class="survey">
+  <div class="survey-top">
+    <p class="survey-summary">
+      <strong>{calendar.total.toLocaleString('en-GB')}</strong> contributions
+      <span class="sep" aria-hidden="true">/</span>
+      <strong>{calendar.stats.activeDays}</strong> active days
+      <span class="sep" aria-hidden="true">/</span>
+      best streak <strong>{calendar.stats.longestStreak}</strong>{' '}
+      {calendar.stats.longestStreak === 1 ? 'day' : 'days'}
+    </p>
+    <a class="survey-link" href={`https://github.com/${user}`}>@{user} on GitHub</a>
+  </div>
+  <div class="survey-scroll">
+    <svg
+      class="survey-grid"
+      viewBox={`0 0 ${width} ${height}`}
+      width={width}
+      height={height}
+      role="img"
+      aria-label={summary}
+    >
+      {months.map((m) => <text class="survey-month" x={m.x} y="10">{m.label}</text>)}
+      {
+        calendar.weeks.map((week, i) =>
+          week.map(
+            (day, j) =>
+              day && (
+                <rect class={`l${day.level}`} x={i * STEP} y={TOP + j * STEP} width={CELL} height={CELL} rx="2">
+                  {day.count > 0 && (
+                    <title>{`${day.count} contribution${day.count === 1 ? '' : 's'} on ${fmt(day.date, { day: 'numeric', month: 'short', year: 'numeric' })}`}</title>
+                  )}
+                </rect>
+              ),
+          ),
+        )
+      }
+    </svg>
+  </div>
+  <figcaption>
+    <span>Last twelve months, newest on the right</span>
+    <span class="survey-legend" aria-hidden="true">
+      less
+      <svg viewBox="0 0 70 11" width="70" height="11">
+        {[0, 1, 2, 3, 4].map((l) => <rect class={`l${l}`} x={l * 14} y="0" width="11" height="11" rx="2" />)}
+      </svg>
+      more
+    </span>
+  </figcaption>
+</figure>

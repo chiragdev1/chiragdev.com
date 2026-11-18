@@ -1,0 +1,51 @@
+---
+import Base from '../../layouts/Base.astro';
+import { site } from '../../data/site';
+import { getPosts, formatDate } from '../../lib/posts';
+
+const posts = await getPosts();
+const title = `${site.name} · Blog on Backend Engineering & Web Dev`;
+const description =
+  'Notes from Chirag Arora on backend engineering: building secure APIs, authentication, PostgreSQL, Redis, Docker and self-hosting production web apps.';
+---
+
+<Base
+  title={title}
+  description={description}
+  path={posts.length > 0 ? '/blog/' : undefined}
+  noindex={posts.length === 0}
+  jsonLd={[
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Blog',
+      name: `${site.name}’s blog`,
+      url: `${site.url}/blog/`,
+      author: { '@type': 'Person', name: site.name, url: `${site.url}/` },
+    },
+  ]}
+>
+  <div class="container">
+    <header class="page-head">
+      <p class="eyebrow">Writing</p>
+      <h1>Blog</h1>
+      <p class="lead">Write-ups on the backend problems I run into and how I solved them.</p>
+    </header>
+    {
+      posts.length === 0 ? (
+        <p class="empty">No posts yet. The first one is on its way.</p>
+      ) : (
+        <ul class="post-list">
+          {posts.map((post) => (
+            <li>
+              <a href={`/blog/${post.id}/`}>
+                <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+                <h2>{post.data.title}</h2>
+                <p>{post.data.description}</p>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+</Base>

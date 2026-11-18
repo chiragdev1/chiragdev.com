@@ -1,0 +1,75 @@
+---
+// plate 01: ckauth's request path as a technical drawing. paths and text only, coloured by css classes
+// (svg presentation attributes can't read var()), so both looks and both themes restyle it.
+// the numbered callouts match the numbered decisions listed beside it; k1–k4 mark the parts each one
+// is about, so hovering a decision lights them up (css :has() in global.css, no script).
+---
+
+<svg class="plate-art" viewBox="0 0 560 360" role="img" aria-labelledby="plate-title plate-desc">
+  <title id="plate-title">CKAuth’s request path, drawn as a blueprint</title>
+  <desc id="plate-desc">
+    A browser talks to the Caddy edge proxy, which forwards to the Express API. The API uses Redis for rate limits,
+    PostgreSQL for accounts and the audit log, and Resend for email. All of it runs on one server.
+  </desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path class="p-arrow" d="M0 0 8 4 0 8z"></path>
+    </marker>
+  </defs>
+
+  <rect class="p-frame" x="6" y="6" width="548" height="348"></rect>
+  <rect class="p-frame-in" x="14" y="14" width="532" height="332"></rect>
+
+  <g class="p-lines">
+    <path class="p-line k1" d="M160 86H218" marker-end="url(#arrow)"></path>
+    <path class="p-line" d="M340 86H398" marker-end="url(#arrow)"></path>
+    <path class="p-line" d="M490 114V198" marker-end="url(#arrow)"></path>
+    <path class="p-line" d="M430 114V152H280V198" marker-end="url(#arrow)"></path>
+    <path class="p-line p-dash" d="M280 152H100V198" marker-end="url(#arrow)"></path>
+  </g>
+
+  <g class="p-boxes">
+    <rect class="p-box k1" x="40" y="58" width="120" height="56"></rect>
+    <text class="p-name" x="52" y="82">Browser</text>
+    <text class="p-sub" x="52" y="100">React 19 app</text>
+
+    <rect class="p-box k1" x="220" y="58" width="120" height="56"></rect>
+    <text class="p-name" x="232" y="82">Caddy</text>
+    <text class="p-sub" x="232" y="100">edge · HTTPS</text>
+
+    <rect class="p-box p-hot k2" x="400" y="58" width="120" height="56"></rect>
+    <text class="p-name" x="412" y="82">API</text>
+    <text class="p-sub" x="412" y="100">Express 5 · TS</text>
+
+    <rect class="p-box" x="40" y="200" width="120" height="56"></rect>
+    <text class="p-name" x="52" y="224">Resend</text>
+    <text class="p-sub" x="52" y="242">email</text>
+
+    <rect class="p-box k3" x="220" y="200" width="120" height="56"></rect>
+    <text class="p-name" x="232" y="224">Redis</text>
+    <text class="p-sub" x="232" y="242">rate limits</text>
+
+    <rect class="p-box k4" x="400" y="200" width="120" height="56"></rect>
+    <text class="p-name" x="412" y="224">PostgreSQL</text>
+    <text class="p-sub" x="412" y="242">accounts · audit</text>
+  </g>
+
+  <g class="p-callouts">
+    <g class="c1"><circle cx="189" cy="86" r="9"></circle><text x="189" y="90">1</text></g>
+    <g class="c2"><circle cx="520" cy="58" r="9"></circle><text x="520" y="62">2</text></g>
+    <g class="c3"><circle cx="340" cy="200" r="9"></circle><text x="340" y="204">3</text></g>
+    <g class="c4"><circle cx="520" cy="200" r="9"></circle><text x="520" y="204">4</text></g>
+  </g>
+
+  <g class="p-dim">
+    <path d="M40 286V298M520 286V298M40 292H520"></path>
+    <text x="280" y="284">one server · Docker Compose · non-root, read-only containers</text>
+  </g>
+
+  <g class="p-block">
+    <rect x="360" y="306" width="186" height="40"></rect>
+    <path d="M360 322H546"></path>
+    <text class="p-block-t" x="370" y="318">PLATE 01 — CKAUTH</text>
+    <text x="370" y="338">drawn by C. Arora · 2026</text>
+  </g>
+</svg>

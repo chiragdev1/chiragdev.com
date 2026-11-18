@@ -1,0 +1,26 @@
+# chiragdev.com is a public portfolio: crawlers and AI search are welcome; AI model training is not.
+# A short summary for AI agents is at https://chiragdev.com/llms.txt
+User-agent: *
+Allow: /
+
+# AI search and assistants: these fetch pages to cite them in answers, so they're allowed.
+# (A named group replaces the * rules for that crawler.)
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+Allow: /
+
+# AI model training: opted out (decided 11 Nov 2026). Each of these is the vendor's training-only crawler,
+# so blocking it doesn't remove the site from that vendor's search. scripts/check-build.mjs keeps this group.
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: meta-externalagent
+User-agent: CCBot
+Disallow: /
+
+Sitemap: https://chiragdev.com/sitemap.xml

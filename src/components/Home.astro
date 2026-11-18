@@ -1,0 +1,367 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from './Icon.astro';
+import Plate from './Plate.astro';
+import Calendar from './Calendar.astro';
+import { site, hero, now, principles, timeline, featured, projects, skills, explore, sameAs } from '../data/site';
+import { getCalendar } from '../lib/github';
+import { getPosts, formatDate } from '../lib/posts';
+import type { LookId } from '../data/looks';
+
+interface Props {
+  look?: LookId;
+  /** Lab pages aren't real pages: no canonical, never indexed. */
+  lab?: boolean;
+}
+const { look, lab = false } = Astro.props;
+
+const title = `${site.name} · Backend-Focused Full-Stack Developer`;
+const description =
+  'Chirag Arora is a backend-focused full-stack developer building secure APIs with TypeScript, Node.js and PostgreSQL, and self-hosting them end to end.';
+
+const person = {
+  '@type': 'Person',
+  '@id': `${site.url}/#person`,
+  name: site.name,
+  alternateName: 'chiragdev',
+  url: `${site.url}/`,
+  image: `${site.url}/avatar.png`,
+  jobTitle: site.role,
+  description: hero.lead,
+  email: `mailto:${site.email}`,
+  sameAs,
+  knowsAbout: ['Backend development', 'Authentication', 'OpenID Connect', 'TypeScript', 'Node.js', 'PostgreSQL', 'Redis', 'Docker', 'Caddy'],
+  // what he's made, linked by id so search engines and agents connect the person to the work
+  owns: [
+    {
+      '@type': 'SoftwareApplication',
+      name: featured.name,
+      url: featured.live,
+      description: featured.summary,
+      applicationCategory: 'SecurityApplication',
+      operatingSystem: 'Web',
+    },
+    {
+      '@type': 'SoftwareSourceCode',
+      name: `${featured.name} source code`,
+      codeRepository: featured.repo,
+      programmingLanguage: 'TypeScript',
+      runtimePlatform: 'Node.js',
+    },
+  ],
+};
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'ProfilePage',
+    '@id': `${site.url}/#profile`,
+    url: `${site.url}/`,
+    name: title,
+    description,
+    inLanguage: 'en',
+    dateModified: now.updated,
+    mainEntity: person,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    '@id': `${site.url}/#website`,
+    name: site.name,
+    url: `${site.url}/`,
+    description,
+    inLanguage: 'en',
+    publisher: { '@id': `${site.url}/#person` },
+  },
+];
+
+const handle = (url: string) => new URL(url).pathname.replace(/^\/(in\/)?|\/$/g, '');
+const ghUser = handle(site.github);
+const calendar = await getCalendar(ghUser);
+const posts = (await getPosts()).slice(0, 3);
+const nowDate = formatDate(new Date(now.updated));
+
+const socials = [
+  { icon: 'github', label: 'GitHub', href: site.github, handle: ghUser },
+  { icon: 'linkedin', label: 'LinkedIn', href: site.linkedin, handle: handle(site.linkedin) },
+  { icon: 'x', label: 'X', href: site.x, handle: '@' + handle(site.x) },
+] as const;
+---
+
+<Base title={title} description={description} path={lab ? undefined : '/'} jsonLd={jsonLd} noindex={lab} look={look}>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="container hero-grid">
+      <div class="hero-main">
+        <p class="label">{site.name} · {site.role}</p>
+        <h1 id="hero-title">{hero.headline[0]} <em>{hero.headline[1]}</em></h1>
+        <p class="lead">{hero.lead}</p>
+        <ul class="social" aria-label="Find me on">
+          {
+            socials.map((s) => (
+              <li>
+                <a href={s.href} rel="me">
+                  <Icon name={s.icon} />
+                  {s.label}
+                </a>
+              </li>
+            ))
+          }
+          <li>
+            <a class="social-mail" href={`mailto:${site.email}`}><Icon name="mail" />Email</a>
+          </li>
+        </ul>
+        <a class="hero-next" href="#work">
+          <span class="label">Start here</span>
+          <span>See how {featured.name} is built: the auth system I run in production</span>
+          <Icon name="arrow" />
+        </a>
+      </div>
+
+      {
+        now.items.length > 0 && (
+          <aside class="note" aria-labelledby="now-title">
+            <p class="note-head">
+              <span id="now-title">Now</span>
+              <time datetime={now.updated}>{nowDate}</time>
+            </p>
+            <ul>
+              {now.items.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          </aside>
+        )
+      }
+    </div>
+  </section>
+
+  <section class="section" id="work" aria-labelledby="work-title">
+    <div class="container">
+      <header class="section-head">
+        <p class="label"><span class="num">§01</span> Work</p>
+        <h2 id="work-title">Drawings of things I’ve built</h2>
+        <p class="section-lede">One project in depth, then the smaller ones that got me here. Point at, tab to or tap a numbered decision to see where it lives in the drawing.</p>
+      </header>
+
+      <article class="plate" aria-labelledby="plate-name">
+        <div class="plate-figure">
+          <Plate />
+        </div>
+        <div class="plate-body">
+          <p class="label">Plate 01 · {featured.year} · <span class="live-dot">live</span></p>
+          <h3 id="plate-name">{featured.name}</h3>
+          <p class="plate-summary">{featured.summary}</p>
+          <p class="muted">{featured.problem}</p>
+          <ol class="callouts" aria-label="Design decisions, numbered as in the drawing">
+            {
+              featured.decisions.map((d) => (
+                // focusable so keyboard and touch users get the same highlight as a mouse hover
+                <li tabindex="0">
+                  <strong>{d.title}</strong>
+                  <span>{d.detail}</span>
+                </li>
+              ))
+            }
+          </ol>
+          <ul class="tags" aria-label="CKAuth tech stack">{featured.stack.map((s) => <li>{s}</li>)}</ul>
+          <p class="actions">
+            <a class="btn btn-primary" href={featured.live}><Icon name="external" />Visit {new URL(featured.live).host}</a>
+            <a class="btn btn-secondary" href={featured.repo}><Icon name="github" />Read the code</a>
+          </p>
+        </div>
+      </article>
+
+      {
+        projects.length > 0 && (
+          <>
+            <h3 class="index-title">Index of smaller drawings</h3>
+            <ul class="index">
+              {projects.map((p, i) => (
+                <li>
+                  <span class="index-no">{String(i + 2).padStart(2, '0')}</span>
+                  <div class="index-main">
+                    <h4>{p.name}</h4>
+                    <p>{p.summary}</p>
+                  </div>
+                  <span class="index-stack">{p.stack.join(' · ')}</span>
+                  <span class="index-year">{p.year}</span>
+                  <span class="index-links">
+                    {p.live && (
+                      <a href={p.live}>
+                        Live<span class="visually-hidden"> site for {p.name}</span>
+                      </a>
+                    )}
+                    {p.repo && (
+                      <a href={p.repo}>
+                        Code<span class="visually-hidden"> for {p.name}</span>
+                      </a>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )
+      }
+    </div>
+  </section>
+
+  {
+    calendar && (
+      <section class="section" id="survey" aria-labelledby="survey-title">
+        <div class="container">
+          <header class="section-head">
+            <p class="label">
+              <span class="num">§02</span> Survey
+            </p>
+            <h2 id="survey-title">A year of commits</h2>
+            <p class="section-lede">Each square is a day. The deeper the ember, the busier I was.</p>
+          </header>
+          <Calendar calendar={calendar} user={ghUser} />
+        </div>
+      </section>
+    )
+  }
+
+  <section class="section" id="about" aria-labelledby="about-title">
+    <div class="container">
+      <header class="section-head">
+        <p class="label"><span class="num">§03</span> About</p>
+        <h2 id="about-title">How I work</h2>
+        <p class="section-lede">Four rules I picked up the hard way, mostly from my own mistakes on CKAuth. Then the road here.</p>
+      </header>
+      <ol class="principles">
+        {
+          principles.map((p) => (
+            <li>
+              <h3>{p.rule}</h3>
+              <p>{p.detail}</p>
+            </li>
+          ))
+        }
+      </ol>
+
+      <h3 class="timeline-title" id="timeline-title">Timeline</h3>
+      <ol class="timeline" aria-labelledby="timeline-title">
+        {
+          timeline.map((m) => (
+            <li class={m.now ? 'is-now' : undefined}>
+              <time datetime={m.date}>{m.label}</time>
+              <div>
+                <h4>{m.href ? <a href={m.href}>{m.title}</a> : m.title}</h4>
+                <p>{m.detail}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+
+      <div class="materials">
+        <h3>Materials</h3>
+        <dl>
+          {
+            skills.map((g) => (
+              <div>
+                <dt>{g.group}</dt>
+                <dd>{g.items.join(' · ')}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  {
+    posts.length > 0 && (
+      <section class="section" id="notes" aria-labelledby="notes-title">
+        <div class="container">
+          <header class="section-head">
+            <p class="label">
+              <span class="num">§04</span> Notes
+            </p>
+            <h2 id="notes-title">Recent notes</h2>
+          </header>
+          <ul class="post-list">
+            {posts.map((post) => (
+              <li>
+                <a href={`/blog/${post.id}/`}>
+                  <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+                  <h3>{post.data.title}</h3>
+                  <p>{post.data.description}</p>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p>
+            <a href="/blog/">All notes →</a>
+          </p>
+        </div>
+      </section>
+    )
+  }
+
+  <section class="section" aria-labelledby="explore-title">
+    <div class="container">
+      <header class="section-head">
+        <p class="label"><span class="num">§{posts.length > 0 ? '05' : '04'}</span> Keep exploring</p>
+        <h2 id="explore-title">If you’d like to see more</h2>
+      </header>
+      <ul class="explore">
+        {
+          explore.map((e) => (
+            <li>
+              <a href={e.href}>
+                <span class="label">{e.label}</span>
+                <strong>{e.title}</strong>
+                <span class="explore-detail">{e.detail}</span>
+                <span class="explore-go">
+                  {e.cta} <Icon name="arrow" />
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" id="contact" aria-labelledby="contact-title">
+    <div class="container">
+      <div class="contact">
+        <p class="label">Contact · {site.openTo}{site.location && ` · ${site.location}`}</p>
+        <h2 id="contact-title">Let’s build something that holds up.</h2>
+        <p class="contact-line">
+          <a class="contact-email" href={`mailto:${site.email}`}>{site.email}</a>
+          <button class="copy" type="button" data-copy={site.email} aria-label="Copy email address" hidden>
+            <Icon name="copy" /><span>Copy</span>
+          </button>
+          <span class="visually-hidden" role="status" data-copy-status></span>
+        </p>
+        <p class="muted">Email is the best way to reach me. I usually reply within a couple of days.</p>
+        <ul class="social">
+          {
+            socials.map((s) => (
+              <li>
+                <a href={s.href} rel="me">
+                  <Icon name={s.icon} />
+                  {s.label}
+                  <span class="handle">{s.handle}</span>
+                </a>
+              </li>
+            ))
+          }
+          {
+            site.resume && (
+              <li>
+                <a href={site.resume}>
+                  <Icon name="file" />
+                  Résumé<span class="handle">PDF</span>
+                </a>
+              </li>
+            )
+          }
+        </ul>
+      </div>
+    </div>
+  </section>
+</Base>

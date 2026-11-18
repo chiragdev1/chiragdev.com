@@ -1,0 +1,16 @@
+---
+// design lab, dev only: /lab/<look>/ renders the homepage in a candidate look.
+// in a production build getStaticPaths returns nothing, so no lab page exists in dist/
+// (scripts/check-build.mjs fails the build if one ever does).
+import Home from '../../components/Home.astro';
+import { looks, type LookId } from '../../data/looks';
+
+export function getStaticPaths() {
+  if (import.meta.env.PROD) return [];
+  return looks.map((l) => ({ params: { look: l.id } }));
+}
+
+const look = Astro.params.look as LookId;
+---
+
+<Home look={look} lab />
