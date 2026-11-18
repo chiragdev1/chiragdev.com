@@ -1,0 +1,39 @@
+# site file for the shared edge caddy: copied to /opt/edge/sites/chiragdev.caddy (see docs/DEPLOYMENT.md).
+# the edge owns https and the security headers; chiragdev-web (deploy/compose.yml) only serves files.
+
+www.chiragdev.com {
+	redir https://chiragdev.com{uri} permanent
+}
+
+chiragdev.com {
+	encode zstd gzip
+
+	reverse_proxy chiragdev-web:8080 {
+		transport http {
+			keepalive 60s
+		}
+	}
+
+	header {
+		# the site has no inline scripts or styles (scripts/check-build.mjs fails the build otherwise).
+		# trusted types: no script may write html into the page (innerHTML and friends), which closes the usual
+		# path for injected script (dom xss); the site's two scripts only set text and attributes.
+		# this exact string is tested in a real browser before each change: see docs/DEPLOYMENT.md, "Changing a header"
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests; require-trusted-types-for 'script'; trusted-types 'none'"
+		# no includeSubDomains: it would force https on every *.chiragdev.com for a year (ckauth's roadmap defers it)
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		# older browsers ignore frame-ancestors; this is their equivalent
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=(), interest-cohort=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		# no Cross-Origin-Resource-Policy: og.png, the icons and avatar.png are meant to be shown by other sites
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

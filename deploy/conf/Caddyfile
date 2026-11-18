@@ -1,0 +1,27 @@
+# the web container's own caddy: serves the built site from /srv on :8080, plain http, inside the edge network.
+# mounted as a folder (deploy/compose.yml), so a replaced file is seen after `docker compose restart web`.
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:8080 {
+	root * /srv
+
+	# hashed build assets and fonts never change under the same url
+	@immutable path /_astro/* /fonts/*
+	header @immutable Cache-Control "public, max-age=31536000, immutable"
+	# html, icons and scripts revalidate, so a deploy shows up on the next visit
+	@revalidate not path /_astro/* /fonts/*
+	header @revalidate Cache-Control "public, max-age=0, must-revalidate"
+
+	# also redirects /blog to /blog/, matching the canonical urls
+	file_server
+
+	# the real 404 page, with a real 404 status (never a 200 fallback)
+	handle_errors 404 {
+		rewrite * /404.html
+		file_server
+	}
+}

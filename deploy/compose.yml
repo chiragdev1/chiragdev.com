@@ -1,0 +1,28 @@
+# chiragdev.com on the shared vps, lives at /opt/chiragdev. publishes no ports: the edge caddy reaches it
+# as chiragdev-web on the `edge` network. the site's files are in ./site, uploaded by scripts/deploy.sh.
+name: chiragdev
+
+services:
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    # unprivileged user, no capabilities, nothing writable but two scratch folders
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/data, /config]
+    volumes:
+      # folders, not single files: an upload replaces files by renaming, which a single-file mount wouldn't see
+      - ./conf:/etc/caddy:ro
+      - ./site:/srv:ro
+    networks:
+      edge:
+        aliases: [chiragdev-web]
+    deploy:
+      resources:
+        limits: {cpus: "0.25", memory: 64M}
+
+networks:
+  edge:
+    external: true
