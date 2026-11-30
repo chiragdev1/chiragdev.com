@@ -1,5 +1,5 @@
 ---
-name: ship
+name: ship-pr
 description: Finish work on chiragdev.com in a fresh, cheap context: docs, npm run check:pr, Conventional Commits, then PR and merge text once there's a GitHub remote. Use when the user says commit, merge, ship or prepare for PR. Pass a short summary of what was built and any decisions made as the arguments, because this skill can't see the conversation.
 context: fork
 agent: general-purpose

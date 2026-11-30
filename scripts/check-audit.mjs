@@ -5,13 +5,8 @@
 import { spawnSync } from 'node:child_process';
 
 // an accepted advisory: its GHSA id, why it's safe here, and the date this entry stops counting (YYYY-MM-DD)
-const accepted = [
-  {
-    id: 'GHSA-fc5q-39xc-vjpf',
-    why: "picomatch ReDoS: only matches the repo's own file patterns at build time; no fixed version exists yet (4.0.7 is the latest)",
-    until: '2026-12-18',
-  },
-];
+// empty since 30 nov 2026: npm audit stopped reporting the picomatch redos (GHSA-fc5q-39xc-vjpf)
+const accepted = [];
 
 // npm audit exits 1 when it finds anything, so read its json instead of its exit code
 const result = spawnSync('npm', ['audit', '--omit=dev', '--json'], { encoding: 'utf8' });
