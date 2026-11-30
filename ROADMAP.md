@@ -6,17 +6,17 @@ What's planned, nearest first. Finished work moves to [DEVLOG.md](DEVLOG.md) as 
 
 Roughly in order.
 
-1. **The first commit** (`/ship`): tooling, deploy and site, so there's history to roll back to. Every deploy after it should be a commit.
-2. **Push to GitHub**, then deploy from GitHub Actions like CKAuth's `deploy.yml`: build on GitHub, then `rsync` as the `deploy` user with a deploy key, never as `chirag` ([DEPLOYMENT.md](docs/DEPLOYMENT.md#part-c-later-upgrades), item 2).
-3. **Go live:** point the apex and `www` `A` records at the VPS, then [DEPLOYMENT.md Part A](docs/DEPLOYMENT.md#part-a-first-time-setup). Leave `ckauth`, `mail` and the `MX`/`TXT` records alone. Check with `curl`: a 200 on `/`, a real 404 on a made-up path, the CSP header, and the link preview.
-4. **Search Console and Bing Webmaster Tools:** verify `chiragdev.com` with a DNS `TXT` record (it covers `ckauth.chiragdev.com` too), submit `sitemap.xml`, and check the Person JSON-LD in Google's Rich Results Test (CKAuth's SEO list [O09]).
-5. **A nightly rebuild** (scheduled GitHub Actions run), so the commit calendar and `security.txt`'s `Expires` date stay fresh without a manual deploy.
-6. **The first blog posts**, from CKAuth's LEARNINGS.md (CKAuth roadmap, SEO phase 2: two posts a month, cross-posted with canonical links).
+Done: the first commits, pushed to GitHub (`chiragdev1/chiragdev.com`, public, `main` takes PRs only); the GitHub Actions workflow written (`.github/workflows/site.yml`); live on the VPS since 18 Nov 2026 (DEPLOYMENT Part A).
 
-7. **Revisit the accepted picomatch advisory by 18 Dec 2026** (GHSA-fc5q-39xc-vjpf, no fixed version yet): `check:audit` fails on that date if the entry is still there.
+1. **Turn on the GitHub Actions deploy:** a deploy key for `deploy`, the `production` environment's secrets, then the `DOMAIN` variable ([DEPLOYMENT.md](docs/DEPLOYMENT.md#part-c-later-upgrades), Part C item 2). That key can reach whatever `deploy` can ([the risks](docs/DEPLOYMENT.md#sharing-the-vps-with-ckauth-the-risks)); narrowing it is parked in Future scope.
+2. **Search Console and Bing Webmaster Tools:** verify `chiragdev.com` with a DNS `TXT` record (it covers `ckauth.chiragdev.com` too), submit `sitemap.xml`, and check the Person JSON-LD in Google's Rich Results Test (CKAuth's SEO list [O09]).
+3. **A nightly rebuild** (scheduled GitHub Actions run), so the commit calendar and `security.txt`'s `Expires` date stay fresh without a manual deploy. Built (`schedule` in `.github/workflows/site.yml`); it only runs the checks until item 1 turns the deploy on.
+4. **The first blog posts**, from CKAuth's LEARNINGS.md (CKAuth roadmap, SEO phase 2: two posts a month, cross-posted with canonical links).
+5. ~~**Revisit the accepted picomatch advisory by 18 Dec 2026** (GHSA-fc5q-39xc-vjpf)~~: done 30 Nov 2026. `npm audit` stopped reporting it, so the entry was removed from `scripts/check-audit.mjs`.
 
 ## Future scope
 
+- **Narrow what the `deploy` user can reach** (parked 30 Nov 2026: the focus is the website itself). Today it's in the `sudo` and `docker` groups, reads CKAuth's secrets and writes the edge config ([DEPLOYMENT.md → the risks](docs/DEPLOYMENT.md#sharing-the-vps-with-ckauth-the-risks)). It affects CKAuth, so decide it in CKAuth's repo too.
 - **Step 0 speed wins:** pre-compressed Brotli and zstd files served with Caddy's `precompressed` ([DEPLOYMENT.md Part D](docs/DEPLOYMENT.md#step-0-the-free-wins-first-no-cdn)).
 - **A CDN (Cloudflare)** only when real-user numbers call for it; the triggers and cautions are in DEPLOYMENT.md Part D.
 - **Port `check-audit.mjs` to CKAuth** (it uses pnpm, so the audit command and JSON shape differ). Not now.

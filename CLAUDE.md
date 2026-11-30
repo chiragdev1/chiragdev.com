@@ -12,10 +12,10 @@ Its sibling product is **CKAuth** (`https://ckauth.chiragdev.com`, repo `github.
 - History and plans: `DEVLOG.md` (timeline, history only), `ROADMAP.md` ("Next up" and "Future scope"), `LEARNINGS.md` (mistakes → rules).
 - **Before any task, read** `DEVLOG.md`'s latest entry, `ROADMAP.md`'s "Next up", README's "Known limitations" and the `LEARNINGS.md` topic it touches, then the source. The repo is small: open the 3–5 files the change recipes below name instead of scanning.
 
-## Current state (11 Nov 2026)
+## Current state (30 Nov 2026)
 
 - **Astro 7, fully static, no framework JS**, strict CSP (no inline scripts or styles), self-hosted Inter, light/dark tokens in `src/styles/global.css`, all homepage content in `src/data/site.ts`, a blog collection with no posts yet.
-- **No commits yet, no GitHub remote. Not deployed:** `chiragdev.com` still shows Hostinger's parked page.
+- **On GitHub** (`chiragdev1/chiragdev.com`, public; `main` takes PRs only). `.github/workflows/site.yml` runs `check:pr` on every PR and every night, and deploys `main`, but the deploy stays off until its secrets and the `DOMAIN` variable are set. **Live since 18 Nov 2026** at `https://chiragdev.com` (`www` redirects to it), deployed by hand with `npm run deploy` until the CI deploy is on.
 - **Look: "Night draft"** (picked 11 Nov 2026 over "Blueprint" in the design lab: `src/data/looks.ts`, `/lab/<id>/` under `astro dev` only). Cream paper and ember ink by day, a navy starfield by night.
 - **Logo: "Point"** (picked 11 Nov 2026 after three rounds; rejected: a compass, a C+A merge too close to the Avengers logo and the Ⓐ symbol, and a crescent-and-star): a C, with an ember point where the line is heading.
 - **AI training: opted out** (11 Nov 2026). `robots.txt` disallows the training crawlers and allows AI search ones; `scripts/check-build.mjs` fails if a training crawler is let back in. A CDN is planned for later (`docs/DEPLOYMENT.md`, Part D: Cloudflare, only when real-user numbers call for it).
@@ -76,10 +76,10 @@ The files that move together, in the order you'd edit them.
   docker compose -f /opt/edge/compose.yml exec caddy caddy validate --config /etc/caddy/Caddyfile
   docker compose -f /opt/edge/compose.yml exec caddy caddy reload --config /etc/caddy/Caddyfile
   ```
-- VPS users: `chirag` (admin, sudo) and `deploy` (CI only, no sudo). Root SSH is off. `/opt/*` folders are setgid and owned by the `deploy` group, so scripts must work whichever user owns a file (rename into place, don't `chmod`/`chown`).
-- Containers run as non-root, with `cap_drop: [ALL]`, `no-new-privileges`, read-only filesystems and memory/CPU caps. `check-repo` fails if `deploy/compose.yml` loses any of them or publishes a port.
+- VPS users: `chirag` (admin, sudo; its password isn't stored anywhere, so `sudo` steps are Chirag's to run) and `deploy` (CI only). **`deploy` was meant to have no sudo, but on 18 Nov 2026 it was in the `sudo` group**, and it also reads CKAuth's `.env` files and writes `/opt/edge/`: any key for it is a key to CKAuth (DEPLOYMENT → "Sharing the VPS with CKAuth"). Root SSH is meant to be off; `sshd -T` (needs sudo) hasn't confirmed it. `/opt/*` folders are setgid and owned by the `deploy` group, so scripts must work whichever user owns a file (rename into place, don't `chmod`/`chown`).
+- Containers run as non-root, with `cap_drop: [ALL]`, `no-new-privileges`, read-only filesystems and memory/CPU caps. The one capability added back is `NET_BIND_SERVICE`, only because Caddy's binary won't start without it (the edge Caddy does the same). `check-repo` fails if `deploy/compose.yml` loses any of them, adds any other capability, or publishes a port.
 - HSTS has **no `includeSubDomains`** until every subdomain is HTTPS-only (`check-repo` enforces it).
-- DNS: the apex `A` record still points at Hostinger's parking. Changing it is the switch-over. `mail.chiragdev.com` is CKAuth's sending domain (Resend); don't touch its records.
+- DNS: the apex `A` record points at the VPS (since 18 Nov 2026), and `www` is a `CNAME` to the apex, so it follows. `mail.chiragdev.com` is CKAuth's sending domain (Resend); don't touch its records.
 
 ## Facts for the site's content
 
@@ -105,5 +105,5 @@ The files that move together, in the order you'd edit them.
 
 - **UI changes:** use the `/ui-change` skill: agree a direction with ASCII sketches first, then build looks in the design lab and compare them in light and dark before picking. Commit an approved design before experimenting on top of it.
 - **Implement first, then a checklist** (CLAUDE.local.md): build what was asked, run `npm run check:types` and `npm run build`, stop, and end with a ✅ do / ⏭️ skip checklist of follow-ups (checks, docs, deploy).
-- **Commit, ship, docs:** all in the `/ship` skill (`.claude/skills/ship/SKILL.md`), which runs in a fresh Sonnet subagent. Only commit when the user asks; then use `/ship`. When a rule is added here, add its check to `scripts/check-repo.mjs` or `scripts/check-build.mjs` and prove it fails once.
+- **Commit, ship, docs:** all in the `/ship-pr` skill (`.claude/skills/ship-pr/SKILL.md`), which runs in a fresh Sonnet subagent. Only commit when the user asks; then use `/ship-pr`. When a rule is added here, add its check to `scripts/check-repo.mjs` or `scripts/check-build.mjs` and prove it fails once.
 - **Known gaps:** README → "Known limitations" is the one list. Read it before touching those areas, and remove a line once fixed.
