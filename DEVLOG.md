@@ -44,3 +44,13 @@ New entries go at the bottom, under a dated heading.
 - Deleted the unused `CaseStudy.astro` (the first featured-project design, replaced by `Plate.astro`).
 - Decisions: the repo will be public on GitHub (`chiragdev1/chiragdev.com`); every change after the first push goes through a PR; git email is the GitHub noreply address.
 - First commits, split by area (site, tooling, deploy, Claude files, docs).
+
+## 30 Nov 2026 · CI workflow, a capability for the web container, /ship-pr
+**In short:** GitHub Actions now checks every pull request and rebuilds nightly; the deploy job is written but stays off until `DOMAIN` is set.
+
+- `.github/workflows/site.yml`: runs `check:pr` on every PR, every push to `main` and nightly (`30 20 * * *`, 02:00 in New Delhi, so the commit calendar and `security.txt`'s `Expires` stay fresh). A `deploy` job uploads the exact `dist/` that passed to the VPS with `rsync` as the `deploy` user and runs live checks; it skips until the `DOMAIN` variable is set. Pinning actions by commit hash is deferred to when the deploy is turned on.
+- `scripts/deploy.sh`: `rsync --omit-dir-times`, because `site/` belongs to another user and only a folder's owner may set its time (rsync exit 23 otherwise).
+- **`deploy/compose.yml` now adds back one capability, `NET_BIND_SERVICE`** (approved by Chirag, 30 Nov 2026). The official Caddy image's binary carries a file capability, and Linux refuses to run it once the container dropped that capability. The edge Caddy does the same; Caddy listens on 8080 with no published ports. `scripts/check-repo.mjs` now allows only that one capability and fails on any other, or on a block-style `cap_add`.
+- `scripts/check-audit.mjs`: the picomatch exception was removed because `npm audit` no longer reports it.
+- `/ship` renamed `/ship-pr`, since Claude Code has a built-in `/ship`.
+- Docs: DEPLOYMENT (CI setup steps, risks of the shared VPS, `www` CNAME), ROADMAP (deploy-user narrowing parked in Future scope: the focus is the website), README, CLAUDE.md.

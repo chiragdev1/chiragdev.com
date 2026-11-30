@@ -3,6 +3,7 @@
 How the site gets from this repo to `https://chiragdev.com`, and how to update it afterwards. It runs on the same **VPS** (a virtual private server: a rented Linux machine) as CKAuth, behind the same shared web proxy. Each term is explained the first time it appears.
 
 - [How it works](#how-it-works)
+- [Sharing the VPS with CKAuth: the risks](#sharing-the-vps-with-ckauth-the-risks)
 - [Part A: First-time setup](#part-a-first-time-setup) (once)
 - [Part B: Updating the site](#part-b-updating-the-site) (every change)
 - [Part C: Later upgrades](#part-c-later-upgrades)
@@ -28,9 +29,32 @@ visitor ──https──▶ edge Caddy (/opt/edge, ports 80/443, owns certifica
 | File in this repo | Copied to on the VPS | What it is |
 |---|---|---|
 | `deploy/chiragdev.caddy` | `/opt/edge/sites/chiragdev.caddy` | The edge site file: domain, headers, `www` redirect |
-| `deploy/compose.yml` | `/opt/chiragdev/compose.yml` | Runs the web container, locked down like CKAuth's: non-root, read-only, no capabilities, 64 MB memory cap |
+| `deploy/compose.yml` | `/opt/chiragdev/compose.yml` | Runs the web container, locked down like CKAuth's: non-root, read-only, every capability dropped but the one Caddy needs to start, 64 MB memory cap |
 | `deploy/conf/Caddyfile` | `/opt/chiragdev/conf/Caddyfile` | The web container's config: cache headers and a real 404 page |
-| `dist/` (built) | `/opt/chiragdev/site/` | The site itself, uploaded by `scripts/deploy.sh` |
+| `dist/` (built) | `/opt/chiragdev/site/` | The site itself, uploaded by `scripts/deploy.sh` or by GitHub Actions ([Part C](#part-c-later-upgrades)) |
+
+## Sharing the VPS with CKAuth: the risks
+
+This site is harmless on its own: static files, no secrets, no database. The risks come from **sharing a machine and a parent domain with CKAuth**, which holds real accounts. Checked on the VPS on 18 Nov 2026.
+
+**What `deploy` can reach.** The `deploy` user is what GitHub Actions logs in as, for CKAuth today and for this site once its key is added. Today it can:
+
+| Access | Why it matters for CKAuth |
+|---|---|
+| The `docker` group | Running containers is equivalent to root: `docker run -v /:/host …` reads or changes any file on the machine. CKAuth's deploys need this group. |
+| The `sudo` group | A second route to root, if `deploy` has a password or a `NOPASSWD` rule. CLAUDE.md says `deploy` has no sudo, so the server and the docs disagree. |
+| Read access to `/opt/ckauth/.env` and `api.env` (group `deploy`, mode `660`) | These hold the database passwords, the JWT signing keys (`ACCESS_TOKEN_SECRET_KEY`, `REFRESH_TOKEN_SECRET_KEY`), and the Resend and ImageKit keys. Anyone with the signing keys can forge a sign-in as any CKAuth user, admins included, with no password. |
+| Write access to `/opt/edge/` (`Caddyfile`, `compose.yml`, `sites/`) | One bad or malicious site file stops HTTPS for every site, or quietly removes CKAuth's security headers. |
+
+So **every private key that can log in as `deploy` is a key to CKAuth's users**. This site adds a second such key, stored in a second (public) repo's secrets. The repo being public doesn't expose its secrets: GitHub never gives them to pull requests from forks, and this workflow uses them only in the deploy job, after a merge to `main`. The real exposure is code that runs inside that job. Today the deploy job runs only `actions/download-artifact`, pinned to a major version tag (`@v8`), not a commit hash, so if that action were compromised, the next deploy would run the attacker's version with the key.
+
+**The other shared risks, smaller:**
+
+- **A broken edge file takes CKAuth down.** That's why [Part A step 4](#4-add-the-site-to-the-edge-proxy-safely) validates before every reload.
+- **The DNS change can break CKAuth's email.** Deleting the wrong record (`send.mail` (a `CNAME` to Resend's sending servers, which carries SPF and the bounce `MX`), `resend._domainkey.mail` (the DKIM `TXT`) and `_dmarc` (`TXT`)) stops sign-up and password-reset emails, quietly: the API still says "sent".
+- **Same site, different origin.** `chiragdev.com` and `ckauth.chiragdev.com` count as the *same site* to a browser, so CKAuth's `SameSite=Lax` cookies don't stop requests coming from this site. CKAuth's cookies are host-only (no `Domain=`), so this site never receives them, and CORS stops it from reading CKAuth's responses. This only matters if someone can run script on `chiragdev.com`. The strict CSP and Trusted Types make that hard, and anyone who can upload files to `/opt/chiragdev/site` already holds the `deploy` key, which is worse.
+- **Shared CPU and memory.** The web container is capped at 0.25 CPU and 64 MB, so it can't starve CKAuth. The edge Caddy is shared, so a traffic spike here also loads CKAuth's proxy ([Part D](#part-d-adding-a-cdn-later) is the long-term answer).
+- **Let's Encrypt limits.** A failed certificate attempt for `chiragdev.com` doesn't block renewals for `ckauth.chiragdev.com`: the failure limit counts each name separately. The weekly limit on new certificates is shared across the whole of `chiragdev.com`, but it's far above what two sites use.
 
 ## Part A: First-time setup
 
@@ -38,15 +62,15 @@ visitor ──https──▶ edge Caddy (/opt/edge, ports 80/443, owns certifica
 
 In Hostinger's DNS editor for `chiragdev.com` (hPanel → Domains → DNS / Nameservers):
 
-1. **Delete the parking records** for the bare domain and `www`. Hostinger points them at its "parked domain" page: usually an `A` record on `@` and a `CNAME` on `www`.
-2. **Add two `A` records** (an `A` record maps a name to an IPv4 address):
+1. **Replace the parking `A` record on `@`** (the bare domain) with one pointing at the VPS. An `A` record maps a name to an IPv4 address:
 
    | Type | Name | Points to | TTL |
    |---|---|---|---|
    | A | `@` | `203.0.113.10` | 3600 |
-   | A | `www` | `203.0.113.10` | 3600 |
 
-3. **Don't touch anything else.** `ckauth` (the CKAuth site), `mail` and the `MX`/`TXT` records (CKAuth's email sending through Resend) must stay exactly as they are.
+2. **Leave `www` as it is:** a `CNAME` (an alias) on `www` pointing to `chiragdev.com`. It follows the bare domain, so it reaches the VPS with no change, and a future IP change is one edit. hPanel refuses to add an `A` record on `www` while that `CNAME` exists, because a name with a `CNAME` can't have any other record. If `www` was ever deleted, add the `CNAME` back (Name `www`, Target `chiragdev.com`).
+
+3. **Don't touch anything else.** `ckauth` (the CKAuth site) and CKAuth's email records for Resend must stay exactly as they are: `send.mail` (a `CNAME` to Resend's sending servers, which carries SPF and the bounce `MX`), `resend._domainkey.mail` (the DKIM `TXT`) and `_dmarc` (`TXT`). Checked 18 Nov 2026: Resend shows the domain as verified.
 
 💻 Wait until both names answer with the VPS's address. It's usually minutes, occasionally a few hours:
 ```bash
@@ -57,7 +81,7 @@ Do this **before** step 4. Caddy asks Let's Encrypt for a certificate as soon as
 
 ### 2. Make the folder on the VPS
 
-🖥️ Like `/opt/ckauth`, the folder belongs to the `deploy` group and is **setgid** (new files inherit the folder's group). So you and, later, a CI deploy user can both update it:
+🖥️ Like `/opt/ckauth`, the folder belongs to the `deploy` group and is **setgid** (new files inherit the folder's group). So you and the CI deploy user can both update it. `sudo` asks for `chirag`'s password, so run this step yourself in an interactive `ssh vps`:
 ```bash
 sudo mkdir -p /opt/chiragdev/site /opt/chiragdev/conf
 sudo chgrp -R deploy /opt/chiragdev
@@ -116,11 +140,13 @@ Then open the site on your phone, and paste the link into a LinkedIn or WhatsApp
 
 ## Part B: Updating the site
 
-**Any change to content or design** (text in `src/data/site.ts`, styles, a new blog post, new images):
+**Any change to content or design** (text in `src/data/site.ts`, styles, a new blog post, new images): open a pull request. Once GitHub Actions is set up ([Part C item 2](#part-c-later-upgrades)), merging it to `main` deploys it. Before that, or to deploy by hand:
 ```bash
 npm run deploy     # builds, checks, uploads; live on the next page load
 ```
-That also refreshes the GitHub calendar, because it's fetched during the build.
+Either way the GitHub calendar refreshes too, because it's fetched during the build.
+
+GitHub Actions only uploads `dist/`. Changes to the files in `deploy/` still need the manual steps below.
 
 **Changing a security header or the domain setup** (`deploy/chiragdev.caddy`): first run `npm run build && npm run check:csp`. It loads the built site in Chromium with the exact `Content-Security-Policy` from that file and fails if the browser blocks anything. Then repeat [Part A, step 4](#4-add-the-site-to-the-edge-proxy-safely). Always validate before the reload.
 
@@ -144,8 +170,15 @@ git switch main
 Planned, in roughly this order. None of them change the setup above, only how it's triggered.
 
 1. ~~**New logo, icons and link-preview image**~~: done 11 Nov 2026 ("Point"). To change them again: edit `scripts/generate-assets.mjs`, run `npm run assets`, then `npm run deploy`. Browsers cache favicons hard, so check in a private window.
-2. **Push to GitHub, then deploy from GitHub Actions** (CI: commands GitHub runs for you on every push), like CKAuth's `deploy.yml`. Build on GitHub, then `rsync` as the `deploy` user with a deploy key, never as `chirag`.
-3. **A nightly rebuild** (a scheduled GitHub Actions run), so the commit calendar updates without a manual deploy.
+2. **Deploy from GitHub Actions** (CI: commands GitHub runs for you on every push). The workflow is written, in `.github/workflows/site.yml`, but **not set up yet**. Every pull request runs `npm run check:pr`. A merge to `main` runs it again, uploads the exact `dist/` that passed to `/opt/chiragdev/site/` with `rsync` as the `deploy` user (never `chirag`), then checks the live site: a 200 on `/`, a real 404 on a made-up path, the security headers, and no `Server` header. To turn it on, after the site is live:
+   1. 💻 Make a key for this repo only, with no passphrase (CI can't type one): `ssh-keygen -t ed25519 -C chiragdev-ci -f ~/.ssh/chiragdev-ci -N ''`
+   2. 🖥️ Add `~/.ssh/chiragdev-ci.pub` to `/home/deploy/.ssh/authorized_keys` (needs `sudo`). Read [the risks](#sharing-the-vps-with-ckauth-the-risks) first: this key can do whatever `deploy` can.
+   3. 💻 `ssh-keyscan -t ed25519 203.0.113.10`, and compare its fingerprint with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` run on the VPS. If they match, that line is the pinned host key.
+   4. On GitHub: Settings → Environments → **New environment** `production`. Add the secrets `VPS_SSH_KEY` (the private key file's contents), `VPS_KNOWN_HOSTS` (the line from step 3) and `VPS_HOST` (the IP address).
+   5. Add the environment variable `DOMAIN` = `chiragdev.com`. Until it's set, the deploy job skips, so pushes before go-live don't fail. Then delete the private key from your computer: GitHub holds the only copy it needs.
+
+   A rollback is a revert PR: merging it deploys the older version. The workflow can also be run by hand from the Actions tab.
+3. **A nightly rebuild** (a scheduled GitHub Actions run), so the commit calendar updates without a manual deploy. Built: the `schedule` in `.github/workflows/site.yml` runs at 02:00 New Delhi time, but it only runs the checks until item 2 sets `DOMAIN` and the deploy job turns on.
 4. **Google Search Console:** verify `chiragdev.com` with a DNS `TXT` record (it covers `ckauth.chiragdev.com` too) and submit `https://chiragdev.com/sitemap.xml`.
 5. **A CDN in front of the site**, when the numbers say so: see [Part D](#part-d-adding-a-cdn-later).
 
@@ -185,7 +218,7 @@ These cut bytes and round trips with no new service. Do them before choosing a C
 
 Each of these breaks something specific if missed. Check them all during the move:
 
-- **Copy every DNS record before switching nameservers:** `@`, `www`, `ckauth`, `mail`, and all `MX` and `TXT` records (Resend's SPF and DKIM, DMARC, the Search Console token). A missing one breaks CKAuth or its emails.
+- **Copy every DNS record before switching nameservers:** `@`, `www`, `ckauth`, `send.mail` (a `CNAME` to Resend's sending servers, which carries SPF and the bounce `MX`), `resend._domainkey.mail` (the DKIM `TXT`) and `_dmarc` (`TXT`), and any other `TXT` record (the Search Console token). A missing one breaks CKAuth or its emails.
 - **Leave `ckauth` "DNS only" (grey cloud)** unless CKAuth is changed to match. CKAuth sets Express's `trust proxy` to **1 hop** (the edge Caddy, `src/app/index.ts`), and `req.ip` drives its per-IP rate limits, the IP saved on each session, and its request logs. Behind Cloudflare there are two hops, so `req.ip` would become a Cloudflare address: every visitor would share one rate-limit bucket. Proxying `ckauth` first needs `trust proxy` raised to 2 (only safe if the VPS accepts web traffic from Cloudflare's IP ranges alone), or reading `CF-Connecting-IP`.
 - **SSL/TLS mode: "Full (strict)".** Caddy keeps its own Let's Encrypt certificate, and Cloudflare checks it. Never use "Flexible": it sends traffic to the VPS unencrypted, and loops with Caddy's HTTPS redirect.
 - **Turn off anything that injects scripts into the page:** Email Address Obfuscation (it rewrites the `mailto:` link with an inline script), Rocket Loader, automatic Web Analytics, and "Auto Minify" if offered. They break the strict CSP and Trusted Types, and `npm run check:csp` can't see them because they're added at Cloudflare. After the switch, check the live site's browser console for CSP errors.
