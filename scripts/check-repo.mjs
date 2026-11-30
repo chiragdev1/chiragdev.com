@@ -94,6 +94,12 @@ for (const [pattern, rule] of [
 ]) {
   if (!pattern.test(compose)) failures.push(`deploy/compose.yml: lost ${rule}`);
 }
+// cap_add exists only so the caddy binary can start (deploy/compose.yml explains); any other capability is a loosening
+for (const [, caps] of compose.matchAll(/cap_add:\s*\[([^\]]*)\]/g)) {
+  const extra = caps.split(',').map((c) => c.trim()).filter((c) => c && c !== 'NET_BIND_SERVICE');
+  if (extra.length) failures.push(`deploy/compose.yml: cap_add has ${extra.join(', ')} (only NET_BIND_SERVICE is allowed)`);
+}
+if (/cap_add:\s*$/m.test(compose)) failures.push('deploy/compose.yml: cap_add as a block list; write it as [NET_BIND_SERVICE] so the check can read it');
 // the edge caddy reaches the container over the `edge` network; a published port would bypass its headers
 if (/^\s*ports:/m.test(compose)) failures.push('deploy/compose.yml publishes a port (the edge proxy must be the only way in)');
 
@@ -104,7 +110,7 @@ for (const file of text.filter((f) => f.startsWith('src/') || f.startsWith('publ
 
 // 7. files that change together: when the first changes and the second doesn't, warn (it may be fine, so not a failure)
 // each entry: [path or prefix that changed, path that should change with it, why]
-// kept short on purpose: a warning that fires on every change gets ignored, so `src/` → DEVLOG.md isn't here (/ship writes it)
+// kept short on purpose: a warning that fires on every change gets ignored, so `src/` → DEVLOG.md isn't here (/ship-pr writes it)
 const couplings = [
   // the logo is drawn twice: on the page, and into the favicons and og.png. both ways, since either can drift
   ['src/components/Logo.astro', 'scripts/generate-assets.mjs', "the logo's shape lives in both; change them together, then npm run assets"],
