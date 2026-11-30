@@ -1,0 +1,97 @@
+# every pull request runs every check (npm run check:pr). a push to main runs them again, then uploads the exact
+# dist/ that passed to the vps as the `deploy` user (never `chirag`), and checks the live site.
+#
+# setup (docs/DEPLOYMENT.md, part c item 2): repo settings → environments → `production`, with
+#   secrets  VPS_SSH_KEY      a deploy key made for this repo only (ssh-keygen -t ed25519 -C chiragdev-ci), its
+#                             public half in the `deploy` user's ~/.ssh/authorized_keys on the vps
+#            VPS_KNOWN_HOSTS  the output of `ssh-keyscan -t ed25519 <vps ip>`, checked against the vps's real key
+#            VPS_HOST         the vps's ip address
+#   variable DOMAIN           chiragdev.com. leave it unset until the site is live: the deploy job skips without it
+name: Site
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # redeploy main by hand from the actions tab (other branches only run the checks). a rollback is a revert pr
+  workflow_dispatch:
+  # nightly rebuild of main: the commit calendar and security.txt's expires date are fixed at build time, so
+  # without this they go stale between deploys. 20:30 utc is 02:00 in new delhi; off the hour because github
+  # delays or drops scheduled runs at :00. github pauses schedules after 60 days without a push to the repo
+  schedule:
+    - cron: '30 20 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # full history: check-repo diffs against its merge-base with origin/main to find files that should have
+          # changed together, and a shallow pr checkout has no origin/main (the repo is small, so this is cheap)
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # playwright-core ships no browser; check:csp needs one. the version comes from package-lock.json
+      - run: npx playwright-core install --with-deps chromium
+      - run: npm run check:pr
+      # the deploy job uploads these exact files, so what goes live is what passed
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          retention-days: 7
+
+  deploy:
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DOMAIN != ''
+    runs-on: ubuntu-latest
+    environment: production
+    # one upload at a time; a newer push waits instead of interleaving files with an older one
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+
+      - name: Configure SSH
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          # pinned host key: a server we don't recognise gets no files
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # the same flags as scripts/deploy.sh (it explains them); change both together
+      - name: Upload
+        run: rsync -rlt --omit-dir-times --delete --delay-updates --human-readable --stats dist/ "deploy@${{ secrets.VPS_HOST }}:/opt/chiragdev/site/" | tail -n 4
+
+      # the checks from docs/DEPLOYMENT.md part a step 5, on the live site
+      - name: Live checks
+        env:
+          SITE: https://${{ vars.DOMAIN }}
+        run: |
+          status() { curl -s -o /dev/null -w '%{http_code}' --retry 3 --retry-delay 3 "$1"; }
+          fail=0
+          [ "$(status "$SITE/")" = 200 ] || { echo "FAIL  / is not 200"; fail=1; }
+          [ "$(status "$SITE/made-up-page-$GITHUB_RUN_ID")" = 404 ] || { echo "FAIL  an unknown path is not a real 404"; fail=1; }
+          headers=$(curl -sI "$SITE/")
+          for h in content-security-policy strict-transport-security x-content-type-options; do
+            grep -qi "^$h:" <<< "$headers" || { echo "FAIL  no $h header"; fail=1; }
+          done
+          grep -qi '^server:' <<< "$headers" && { echo "FAIL  the server header is back"; fail=1; }
+          [ $fail = 0 ] && echo "live checks passed: $SITE"
+          exit $fail
