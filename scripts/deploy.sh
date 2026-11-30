@@ -14,8 +14,10 @@ npm run build
 npm run check:csp
 
 # -rlt, not -a: don't copy owners or permissions; the vps folder's setgid group decides those.
+# --omit-dir-times: only a folder's owner may set its time, and site/ belongs to root (made with sudo mkdir),
+# so setting it fails the upload (rsync exit 23) for both chirag and deploy. file times are still kept.
 # --delay-updates: new files go to temporary names and are renamed into place at the end,
 # so a visitor never gets a half-uploaded site.
-rsync -rlt --delete --delay-updates --human-readable --stats dist/ "$HOST:$DIR/site/" | tail -n 4
+rsync -rlt --omit-dir-times --delete --delay-updates --human-readable --stats dist/ "$HOST:$DIR/site/" | tail -n 4
 
 echo "deployed: https://chiragdev.com"

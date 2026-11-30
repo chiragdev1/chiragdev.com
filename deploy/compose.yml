@@ -6,10 +6,14 @@ services:
   web:
     image: caddy:2-alpine
     restart: unless-stopped
-    # unprivileged user, no capabilities, nothing writable but two scratch folders
+    # unprivileged user, read-only, every capability dropped but one (cap_add below), nothing writable but two scratch folders
     user: "65534:65534"
     read_only: true
     cap_drop: [ALL]
+    # the image's caddy binary carries a file capability (setcap cap_net_bind_service), and linux won't run a binary
+    # whose capability the container dropped ("exec: operation not permitted"). same fix as the edge caddy. unused:
+    # caddy listens on 8080, in a network namespace of its own, with no published ports
+    cap_add: [NET_BIND_SERVICE]
     security_opt: [no-new-privileges:true]
     tmpfs: [/data, /config]
     volumes:
