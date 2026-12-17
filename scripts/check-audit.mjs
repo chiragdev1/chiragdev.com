@@ -5,8 +5,14 @@
 import { spawnSync } from 'node:child_process';
 
 // an accepted advisory: its GHSA id, why it's safe here, and the date this entry stops counting (YYYY-MM-DD)
-// empty since 30 nov 2026: npm audit stopped reporting the picomatch redos (GHSA-fc5q-39xc-vjpf)
-const accepted = [];
+// css-what (17 dec 2026): astro -> svgo@4.1.0 -> css-what@^7, and the fix is css-what 8.1.0. svgo only runs at
+// build time on the repo's own svg files, so no visitor input ever reaches the selector parser
+const cssWhat = "css-what via svgo: parses selectors in the repo's own svgs at build time only; svgo 4.1.0 (latest) still pins css-what ^7";
+const accepted = [
+  { id: 'GHSA-4x64-245j-54h4', why: cssWhat, until: '2027-01-17' },
+  { id: 'GHSA-2xp8-p559-r942', why: cssWhat, until: '2027-01-17' },
+  { id: 'GHSA-9j36-46c5-8qff', why: cssWhat, until: '2027-01-17' },
+];
 
 // npm audit exits 1 when it finds anything, so read its json instead of its exit code
 const result = spawnSync('npm', ['audit', '--omit=dev', '--json'], { encoding: 'utf8' });

@@ -33,3 +33,6 @@ Every real mistake made while building chiragdev.com, grouped by topic, with the
 - **A security check that is always red gets ignored.** `npm audit` reported an advisory with no fixed version (picomatch ReDoS, GHSA-fc5q-39xc-vjpf, build-time only), so the check could never go green and would have been waved through.
   → `scripts/check-audit.mjs` groups advisories by GHSA id and fails on any moderate or worse one that isn't in a dated `accepted` list, on an expired entry, or on a stale entry npm no longer reports. picomatch was accepted until 18 Dec 2026, then removed on 30 Nov 2026 once npm audit stopped reporting it (the stale-entry rule would have failed on it). Each failure mode was proven on a scratch copy.
   **Rule:** accept an advisory only with a reason and an expiry date, in code, so the check stays green for real and the exception comes back for review.
+- **`npm audit fix` rewrote about 1000 lockfile lines for one patch bump.** Fixing the `semver` advisory (17 Dec 2026) with `npm audit fix` re-resolved about 20 unrelated packages (rolldown bindings, esrap and more); `--force` would have downgraded `astro`.
+  → reverted, then `npm update semver`: a 3-line diff. (Commit: see the PR.)
+  **Rule:** fix a transitive advisory with `npm update <package>`, and check that `git diff --stat package-lock.json` is small before committing.
