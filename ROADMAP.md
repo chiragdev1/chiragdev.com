@@ -13,6 +13,7 @@ Done: the first commits, pushed to GitHub (`chiragdev1/chiragdev.com`, public, `
 3. **A nightly rebuild** (scheduled GitHub Actions run), so the commit calendar and `security.txt`'s `Expires` date stay fresh without a manual deploy. Built (`schedule` in `.github/workflows/site.yml`); it only runs the checks until item 1 turns the deploy on.
 4. **The first blog posts**, from CKAuth's LEARNINGS.md (CKAuth roadmap, SEO phase 2: two posts a month, cross-posted with canonical links).
 5. ~~**Revisit the accepted picomatch advisory by 18 Dec 2026** (GHSA-fc5q-39xc-vjpf)~~: done 30 Nov 2026. `npm audit` stopped reporting it, so the entry was removed from `scripts/check-audit.mjs`.
+6. **Re-check svgo and css-what by 17 Jan 2027** (GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff): accepted in `scripts/check-audit.mjs` until then. Look for an `svgo` release that allows `css-what` 8.1.0 or later, update, and remove the entries.
 
 ## Future scope
 

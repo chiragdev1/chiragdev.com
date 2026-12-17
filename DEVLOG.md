@@ -54,3 +54,11 @@ New entries go at the bottom, under a dated heading.
 - `scripts/check-audit.mjs`: the picomatch exception was removed because `npm audit` no longer reports it.
 - `/ship` renamed `/ship-pr`, since Claude Code has a built-in `/ship`.
 - Docs: DEPLOYMENT (CI setup steps, risks of the shared VPS, `www` CNAME), ROADMAP (deploy-user narrowing parked in Future scope: the focus is the website), README, CLAUDE.md.
+
+## 17 Dec 2026 · Nightly audit failure: semver update, css-what accepted
+**In short:** the nightly "Site" run failed 8 times (10 to 17 Dec) at the known-vulnerabilities step; no code had changed, new advisories had been published.
+
+- `package-lock.json`: `semver` 7.8.5 to 7.8.6 (a transitive dependency of `sharp`), fixing GHSA-rfgr-cjwv-66j6 (a ReDoS, a slow-regex denial of service). Done with `npm update semver`: a 3-line lockfile diff.
+- `scripts/check-audit.mjs`: accepted GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942 and GHSA-9j36-46c5-8qff (`css-what` 7.0.0, reached through `astro` then `svgo` 4.1.0) until 17 Jan 2027. The fix is `css-what` 8.1.0, but `svgo` 4.1.0 (the latest) still pins `^7`. `svgo` only runs at build time on the repo's own SVGs, so no visitor input reaches it.
+- Not used: `npm audit fix` (re-resolved about 20 unrelated packages, a roughly 1000-line lockfile diff) and `npm audit fix --force` (would downgrade `astro` to 5.15.9).
+- No deploy needed: both packages are build-time only, so the live output is unchanged.
