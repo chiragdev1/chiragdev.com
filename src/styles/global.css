@@ -296,6 +296,7 @@ main:focus {
   color: var(--text);
 }
 .brand svg {
+  flex: none;
   width: 30px;
   height: 30px;
 }
@@ -377,6 +378,31 @@ main:focus {
 @media (max-width: 30rem) {
   .brand span {
     display: none;
+  }
+}
+/* phones: four links, the logo and the theme button must fit in 320px (npm run check:csp measures it) */
+@media (max-width: 26rem) {
+  .site-header .container {
+    gap: 0.25rem;
+  }
+  .brand {
+    flex: none;
+  }
+  .nav,
+  .nav ul {
+    gap: 0;
+  }
+  .nav a {
+    padding-inline: 0.25rem;
+    font-size: 0.9rem;
+  }
+  .theme-toggle {
+    margin-left: 0;
+  }
+}
+@media (min-width: 22rem) and (max-width: 26rem) {
+  .nav a {
+    padding-inline: 0.4rem;
   }
 }
 .site-footer .container {
@@ -1584,6 +1610,26 @@ dd {
   font-family: var(--font-mono);
   font-size: 0.9rem;
   line-height: 1.6;
+}
+.prose table {
+  width: 100%;
+  margin: 1.5em 0;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.prose th,
+.prose td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: baseline;
+}
+.prose thead th {
+  border-bottom: 2px solid var(--muted);
+}
+/* the first column lines up with the text around the table */
+.prose :is(th, td):first-child {
+  padding-left: 0;
 }
 .prose hr {
   border: 0;
