@@ -34,7 +34,7 @@ Personal site of Chirag Arora, a backend-focused full-stack developer. It's a fu
 | `/.well-known/security.txt` | Where to report a vulnerability (RFC 9116); its `Expires` date renews on every build |
 | JSON-LD | A `ProfilePage` whose `mainEntity` is the `Person` (with `sameAs` links and CKAuth as owned software), plus `WebSite` |
 
-`npm run check:csp` loads the built site in Chromium under the exact `Content-Security-Policy` from `deploy/chiragdev.caddy` (Trusted Types included) and fails if anything is blocked. `npm run deploy` runs it before uploading.
+`npm run check:csp` loads the built site in Chromium under the exact `Content-Security-Policy` from `deploy/chiragdev.caddy` (Trusted Types included) and fails if anything is blocked. It opens every post too, and also fails if a page scrolls sideways or the header logo shrinks on a 320 px screen. `npm run deploy` runs it before uploading.
 
 ### What the build check enforces
 
@@ -137,7 +137,6 @@ The one list of known gaps. Remove a line once it's fixed.
 - **Deploys are by hand for now.** The site is live (18 Nov 2026), but until the GitHub Actions deploy is set up, a merged change reaches the site only when Chirag runs `npm run deploy`.
 - **The GitHub Actions deploy hasn't run yet.** `.github/workflows/site.yml` is written, but its secrets aren't set and it skips until the `DOMAIN` variable exists ([DEPLOYMENT.md](docs/DEPLOYMENT.md#part-c-later-upgrades), Part C item 2).
 - **The VPS's `deploy` user can do more than the docs say** (checked 18 Nov 2026): it's in the `sudo` group (CLAUDE.md says no sudo), and it can read CKAuth's secrets and write the edge config. A leaked CI key is a CKAuth breach, not just a defaced homepage. See [DEPLOYMENT.md → the risks](docs/DEPLOYMENT.md#sharing-the-vps-with-ckauth-the-risks).
-- **The 404 page points to an empty blog.** Its "Read the blog" button and its description lead to `/blog/`, which says "No posts yet" until the first post. The header hides "Notes" until then for the same reason.
 - **The commit calendar can vanish without notice.** If GitHub can't be reached during a build, §02 hides itself and the build only logs a warning, so a deploy from a bad network quietly drops it.
 - **One unused variable** (`is404` in `scripts/check-build.mjs`), reported as a hint by `astro check`.
 

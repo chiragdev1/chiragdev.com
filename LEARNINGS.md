@@ -24,6 +24,9 @@ Every real mistake made while building chiragdev.com, grouped by topic, with the
 - **A logo looked like someone else's.** One round merged C and A into one mark, which came out too close to the Avengers logo and the Ⓐ symbol. A logo that resembles a famous one reads as borrowed, and can be a trademark problem.
   → Dropped; after a third round the pick was "Point" (a C with an ember point).
   **Rule:** before showing a logo candidate, compare it with well-known marks built from the same letters or shapes.
+- **The first post broke the header on phones.** "Notes" appears in the header only once a post exists, so nobody had seen the header with four links. At 320 px it pushed the theme button off the screen and squeezed the logo to nothing, while every check passed.
+  → Tighter spacing on phones, and `check-csp.mjs` now measures every page at 320 px.
+  **Rule:** when content switches a piece of the layout on, test the page with it on, before the content arrives.
 
 ## Tooling
 
