@@ -11,7 +11,10 @@ export async function getStaticPaths() {
 
 const { post } = Astro.props as { post: Post };
 const { Content } = await render(post);
-const { title, description, pubDate, updatedDate, tags } = post.data;
+const { title, description, pubDate, updatedDate, tags, results } = post.data;
+// prose only: readers skim code, so counting it would overstate the time
+const words = (post.body ?? '').replace(/```[\s\S]*?```/g, '').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
+const minutes = Math.max(1, Math.round(words / 220));
 const path = `/blog/${post.id}/`;
 const url = new URL(path, site.url).href;
 
@@ -35,7 +38,7 @@ const jsonLd = [
 ---
 
 <Base title={`${site.name} · ${title}`} description={description} path={path} ogType="article" jsonLd={jsonLd}>
-  <article class="container prose">
+  <article class="container post">
     <header class="page-head">
       <a class="back" href="/blog/">← All posts</a>
       <h1>{title}</h1>
@@ -49,9 +52,24 @@ const jsonLd = [
             </>
           )
         }
+        {` · ${minutes} min read`}
         {tags.length > 0 && ` · ${tags.join(', ')}`}
       </p>
+      {
+        results.length > 0 && (
+          <dl class="results">
+            {results.map((r) => (
+              <div>
+                <dt>{r.label}</dt>
+                <dd>{r.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )
+      }
     </header>
-    <Content />
+    <div class="paper prose">
+      <Content />
+    </div>
   </article>
 </Base>

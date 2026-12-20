@@ -12,6 +12,11 @@ const blog = defineCollection({
     pubDate: z.coerce.date(),
     updatedDate: z.coerce.date().optional(),
     tags: z.array(z.string()).default([]),
+    // Up to three results shown as tiles under the title. Only measured numbers; leave it out if the post has none.
+    results: z
+      .array(z.object({ value: z.string().max(14, 'A result must fit a phone: 14 chars'), label: z.string().max(48) }))
+      .max(3)
+      .default([]),
     draft: z.boolean().default(false),
   }),
 });

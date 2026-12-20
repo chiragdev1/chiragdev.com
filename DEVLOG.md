@@ -72,3 +72,4 @@ New entries go at the bottom, under a dated heading.
 - **Header on phones:** "Notes" was the fourth link and didn't fit. At 320 px the page scrolled sideways by 27 px and the logo shrank to nothing. Tighter spacing up to 416 px wide (`global.css`).
 - **Tables in posts** had no styles at all: now full width, with padding and thin row lines.
 - `check-csp.mjs` now opens every post and measures 320 px: no sideways scroll, and a 30 px logo. Proven to fail on the old styles.
+- **Post design: "Field notes"** (picked over "Quiet reader" and "Side rail", for every post): plain paper with the grid only in the margins, numbered sections, a reading time, up to three `results` tiles, and a timeline drawn with CSS blocks. Diff colours were backwards (removed lines teal, added ones ember) and are now the right way round.
