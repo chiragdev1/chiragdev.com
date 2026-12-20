@@ -62,3 +62,13 @@ New entries go at the bottom, under a dated heading.
 - `scripts/check-audit.mjs`: accepted GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942 and GHSA-9j36-46c5-8qff (`css-what` 7.0.0, reached through `astro` then `svgo` 4.1.0) until 17 Jan 2027. The fix is `css-what` 8.1.0, but `svgo` 4.1.0 (the latest) still pins `^7`. `svgo` only runs at build time on the repo's own SVGs, so no visitor input reaches it.
 - Not used: `npm audit fix` (re-resolved about 20 unrelated packages, a roughly 1000-line lockfile diff) and `npm audit fix --force` (would downgrade `astro` to 5.15.9).
 - No deploy needed: both packages are build-time only, so the live output is unchanged.
+
+## 20 Dec 2026 · The first blog post
+**In short:** "bcryptjs capped my API at 17 sign-ins/sec", on why awaiting `bcryptjs` still blocks Node's event loop.
+
+- `src/content/blog/bcryptjs-blocks-event-loop.md`. The load-test numbers come from CKAuth's DEVLOG (21 Oct 2026); the benchmark in the post was run for it on 20 Dec (three runs per package, two CPU cores).
+- With a first post, the blog index stops being `noindex`, `/blog/` and the post join `sitemap.xml` and `llms.txt`, and "Notes" appears in the header and on the homepage, all on their own.
+- README: the "404 page points to an empty blog" limitation is gone.
+- **Header on phones:** "Notes" was the fourth link and didn't fit. At 320 px the page scrolled sideways by 27 px and the logo shrank to nothing. Tighter spacing up to 416 px wide (`global.css`).
+- **Tables in posts** had no styles at all: now full width, with padding and thin row lines.
+- `check-csp.mjs` now opens every post and measures 320 px: no sideways scroll, and a 30 px logo. Proven to fail on the old styles.

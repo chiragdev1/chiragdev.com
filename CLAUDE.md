@@ -14,7 +14,7 @@ Its sibling product is **CKAuth** (`https://ckauth.chiragdev.com`, repo `github.
 
 ## Current state (30 Nov 2026)
 
-- **Astro 7, fully static, no framework JS**, strict CSP (no inline scripts or styles), self-hosted Inter, light/dark tokens in `src/styles/global.css`, all homepage content in `src/data/site.ts`, a blog collection with no posts yet.
+- **Astro 7, fully static, no framework JS**, strict CSP (no inline scripts or styles), self-hosted Inter, light/dark tokens in `src/styles/global.css`, all homepage content in `src/data/site.ts`, a blog collection (first post: `bcryptjs-blocks-event-loop`, 20 Dec 2026).
 - **On GitHub** (`chiragdev1/chiragdev.com`, public; `main` takes PRs only). `.github/workflows/site.yml` runs `check:pr` on every PR and every night, and deploys `main`, but the deploy stays off until its secrets and the `DOMAIN` variable are set. **Live since 18 Nov 2026** at `https://chiragdev.com` (`www` redirects to it), deployed by hand with `npm run deploy` until the CI deploy is on.
 - **Look: "Night draft"** (picked 11 Nov 2026 over "Blueprint" in the design lab: `src/data/looks.ts`, `/lab/<id>/` under `astro dev` only). Cream paper and ember ink by day, a navy starfield by night.
 - **Logo: "Point"** (picked 11 Nov 2026 after three rounds; rejected: a compass, a C+A merge too close to the Avengers logo and the Ⓐ symbol, and a crescent-and-star): a C, with an ember point where the line is heading.
@@ -46,7 +46,7 @@ npm run deploy       # build, check:csp, rsync dist/ to the VPS (needs the `vps`
 - **Calendar:** `src/lib/github.ts` fetches GitHub's public contributions page at build time; `Calendar.astro` draws it. No widget, no client JS. If the fetch fails, the section hides.
 - **Blog:** `src/content/blog/*.md` with the schema in `src/content.config.ts` (title 35–45 chars, description 140–160). `_`-prefixed files and `draft: true` never publish. Prism, not Shiki (Shiki writes inline styles).
 - **Design lab:** `src/data/looks.ts` + `src/pages/lab/[look].astro`. Dev only: `getStaticPaths` returns nothing in production and `check-build.mjs` fails if `/lab/` reaches `dist/`.
-- **Checks:** `scripts/check-build.mjs` (every built page: title 50–60 and starting "Chirag Arora", description 140–160, one `<h1>`, canonical, `og:image`, skip link, no inline code, image sizes, internal links, sitemap, robots opt-out, security.txt), `scripts/check-csp.mjs` (the real browser), `scripts/check-repo.mjs` (repo rules), `scripts/check-audit.mjs` (known vulnerabilities; accepted ones carry a reason and an expiry date), `scripts/check-pr.mjs` (all of them).
+- **Checks:** `scripts/check-build.mjs` (every built page: title 50–60 and starting "Chirag Arora", description 140–160, one `<h1>`, canonical, `og:image`, skip link, no inline code, image sizes, internal links, sitemap, robots opt-out, security.txt), `scripts/check-csp.mjs` (the real browser: the CSP on every page and post, plus no sideways scroll and a full-size logo at 320 px), `scripts/check-repo.mjs` (repo rules), `scripts/check-audit.mjs` (known vulnerabilities; accepted ones carry a reason and an expiry date), `scripts/check-pr.mjs` (all of them).
 - **Deploy:** `deploy/chiragdev.caddy` (edge site file: **security headers live here**, nowhere else), `deploy/compose.yml` (the locked-down web container), `deploy/conf/Caddyfile` (cache headers, the real 404), `scripts/deploy.sh`.
 
 ## Change recipes
