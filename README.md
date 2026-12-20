@@ -101,7 +101,7 @@ If you add screenshots, put them in `src/assets/` and render them with Astro's `
 2. Fill in the front matter. The schema enforces:
    - `title`: 35–45 characters. The page `<title>` becomes "Chirag Arora · <title>", which lands at 50–60.
    - `description`: 140–160 characters.
-   - `pubDate`, plus optional `updatedDate`, `tags`, and `draft: true` to hide a post.
+   - `pubDate`, plus optional `updatedDate`, `tags`, `results` (up to three measured numbers, shown as tiles under the title) and `draft: true` to hide a post.
 3. Run `npm run build`. The post appears at `/blog/my-post-slug/` with BlogPosting JSON-LD and is listed on `/blog/` and in `sitemap.xml`.
 
 Code blocks are highlighted at build time with Prism, which outputs class names. Astro's default Shiki highlighter writes inline `style` attributes, which the CSP would block.

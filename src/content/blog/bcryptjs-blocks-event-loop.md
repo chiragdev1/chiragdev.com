@@ -3,6 +3,13 @@ title: 'bcryptjs capped my API at 17 sign-ins/sec'
 description: 'Awaiting bcryptjs still blocks the Node.js event loop. See why its async API rarely yields, how to measure it, and the import that gave me 2.5x the sign-ins.'
 pubDate: 2026-12-20
 tags: ['node.js', 'bcrypt', 'performance']
+results:
+  - value: '17 → 42'
+    label: 'sign-ins per second'
+  - value: '28 s → 0.8 s'
+    label: 'typical wait under attack, with rate limits too'
+  - value: '1 import'
+    label: 'changed in the code'
 draft: false
 ---
 
@@ -66,15 +73,18 @@ It takes a break after **100 ms**. My hashes were done in 60. They never reached
 
 When several sign-ins are waiting, they don't take turns with your other requests. Node runs them back to back:
 
-```text
-bcryptjs
-  main thread   [hash 1][hash 2][hash 3] ... [hash 20][everyone else]
-
-bcrypt
-  main thread   [everyone else][everyone else][everyone else]
-  thread pool   [hash 1][hash 3][hash 5] ...
-                [hash 2][hash 4][hash 6] ...
-```
+<figure class="lanes">
+<div role="img" aria-label="Timeline of 20 password checks. With bcryptjs, the main thread runs all 20 before it serves anyone else. With bcrypt, the main thread serves everyone else the whole time, while two cores finish the 20 checks in under half the time.">
+<span class="lane-name">bcryptjs · main thread</span>
+<div class="lane"><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="free wide"></i></div>
+<span class="lane-name">bcrypt · main thread</span>
+<div class="lane"><i class="free"></i></div>
+<span class="lane-name">bcrypt · thread pool, on two cores</span>
+<div class="lane lane-pool"><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="rest"></i></div>
+<div class="lane lane-pool"><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="busy"></i><i class="rest"></i></div>
+</div>
+<figcaption><span class="key-busy">a password check</span><span class="key-free">everyone else</span><br>20 sign-ins arriving at once, drawn to scale from the measurements below.</figcaption>
+</figure>
 
 Twenty sign-ins at 64 ms each, the speed on my laptop, is **1.3 seconds** in which your server answers no one.
 
@@ -137,9 +147,10 @@ await Promise.all(
 
 const seconds = (performance.now() - start) / 1000;
 delay.disable();
+const stuck = delay.percentile(50) / 1e6; // ns to ms
 
 console.log('checks per second:', (done / seconds).toFixed(1));
-console.log('loop stuck for:', (delay.percentile(50) / 1e6).toFixed(1), 'ms');
+console.log('loop stuck for:', stuck.toFixed(1), 'ms');
 ```
 
 My laptop (Ryzen 5 5500U, Node 24, limited to two cores) gave nearly the same numbers on every run:

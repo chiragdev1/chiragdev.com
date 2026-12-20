@@ -8,17 +8,31 @@ description: 'One or two sentences that tell a reader exactly what they will lea
 pubDate: 2026-01-01
 # updatedDate: 2026-01-15
 tags: ['backend']
+# Optional: up to three measured results, shown as tiles under the title (value up to 14 characters).
+# results:
+#   - value: '17 → 42'
+#     label: 'sign-ins per second'
 # Set to true to keep a post out of the build while you write it.
 draft: false
 ---
 
-Open with the problem in one or two sentences.
+Open with what went wrong, in one or two short sentences. Each `##` heading is numbered automatically.
 
-## Context
+> **The short version**
+>
+> - **Problem:** what happened.
+> - **Cause:** why.
+> - **Fix:** what solved it.
 
-What were you building, and what constraint made this interesting?
+## The problem: say it in a few words
 
-## What I did
+What did people notice, and what didn't add up?
+
+## The cause: say it in a few words
+
+Explain why. For a timeline drawn from blocks, copy the `<figure class="lanes">` in `bcryptjs-blocks-event-loop.md`.
+
+## The fix: say it in a few words
 
 ```ts
 // Code blocks are syntax-highlighted at build time (no client JS).
@@ -27,6 +41,10 @@ export function example(): string {
 }
 ```
 
-## What I learned
+## What the fix doesn't fix
+
+The honest limits.
+
+## The lesson
 
 Close with the takeaway a reader can apply.
